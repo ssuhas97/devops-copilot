@@ -1,0 +1,17 @@
+services:
+  gateway:
+    build: ./services/gateway
+    ports:
+      - "8080:8000"
+    environment:
+      AGENT_OPS_URL: http://agent-ops:8000
+      AGENT_CODE_URL: http://agent-code:8000
+    depends_on:
+      - agent-ops
+      - agent-code
+
+  agent-ops:
+    build: ./services/agent-ops
+
+  agent-code:
+    build: ./services/agent-code
