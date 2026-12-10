@@ -12,6 +12,12 @@ services:
 
   agent-ops:
     build: ./services/agent-ops
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_MODEL: ${LLM_MODEL}
 
   agent-code:
     build: ./services/agent-code
+    environment:
+      LLM_API_KEY: ${LLM_API_KEY}
+      LLM_MODEL: ${LLM_MODEL}

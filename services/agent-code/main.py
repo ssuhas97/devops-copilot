@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from llm import chat
+
 app = FastAPI(title="agent-code")
 
 
@@ -14,6 +16,9 @@ def healthz():
 
 
 @app.post("/run")
-def run(q: Question):
-    # Placeholder: later this will review code using an AI model.
-    return {"agent": "code", "output": f"Code review requested: {q.task}"}
+async def run(q: Question):
+    answer = await chat(
+        "You are a senior engineer doing code review. List bugs, risks and fixes. Be concise.",
+        q.task,
+    )
+    return {"agent": "code", "output": answer}

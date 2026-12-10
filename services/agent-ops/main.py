@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from llm import chat
+
 app = FastAPI(title="agent-ops")
 
 
@@ -14,6 +16,9 @@ def healthz():
 
 
 @app.post("/run")
-def run(q: Question):
-    # Placeholder: in a later step, this will ask an AI model.
-    return {"agent": "ops", "output": f"You asked: {q.task}"}
+async def run(q: Question):
+    answer = await chat(
+        "You are an SRE assistant. Explain likely causes and give concrete next steps. Be concise.",
+        q.task,
+    )
+    return {"agent": "ops", "output": answer}
