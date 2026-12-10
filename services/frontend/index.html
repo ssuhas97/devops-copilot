@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DevOps Copilot</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; background: #f6f7f9; color: #1c1e21; }
+  h1 { margin-bottom: .2rem; }
+  .sub { color: #666; margin-top: 0; }
+  textarea { width: 100%; box-sizing: border-box; height: 110px; padding: .7rem; font: inherit; border: 1px solid #ccd; border-radius: 8px; }
+  button { margin-top: .6rem; padding: .6rem 1.2rem; font-size: 1rem; border: 0; border-radius: 8px; background: #2563eb; color: #fff; cursor: pointer; }
+  button:disabled { background: #9db6ee; cursor: wait; }
+  .examples button { background: #e5e9f2; color: #234; font-size: .85rem; padding: .35rem .7rem; margin: .2rem .2rem 0 0; }
+  .card { background: #fff; border: 1px solid #dde; border-radius: 10px; padding: 1rem; margin-top: 1rem; }
+  .meta { font-size: .85rem; color: #555; margin-bottom: .5rem; }
+  .badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; background: #dbeafe; color: #1e40af; font-weight: 600; }
+  .badge.error { background: #fee2e2; color: #991b1b; }
+  .goal { font-weight: 600; margin-bottom: .5rem; }
+  .answer { white-space: pre-wrap; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <h1>DevOps Copilot</h1>
+  <p class="sub">Ask about your systems or paste code to review. The gateway picks the right agent.</p>
+
+  <textarea id="goal" placeholder="e.g. CPU usage on my web server is at 95%, what should I check?"></textarea>
+  <div>
+    <button id="send">Ask</button>
+    <span id="status"></span>
+  </div>
+  <div class="examples">
+    Try:
+    <button data-q="Why is my server's CPU usage at 95%?">CPU high</button>
+    <button data-q="Review this function for bugs: def avg(xs): return sum(xs)/len(xs)">Code review</button>
+    <button data-q="What should I check when memory keeps growing?">Memory</button>
+  </div>
+
+  <div id="results"></div>
+
+<script>
+const goal = document.getElementById("goal");
+const send = document.getElementById("send");
+const statusEl = document.getElementById("status");
+const results = document.getElementById("results");
+
+document.querySelectorAll(".examples button").forEach(b =>
+  b.addEventListener("click", () => { goal.value = b.dataset.q; goal.focus(); }));
+
+function addCard(question, agent, text, seconds, isError) {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  const meta = document.createElement("div");
+  meta.className = "meta";
+  const badge = document.createElement("span");
+  badge.className = "badge" + (isError ? " error" : "");
+  badge.textContent = isError ? "error" : "agent: " + agent;
+  meta.append(badge, " " + seconds + "s");
+
+  const q = document.createElement("div");
+  q.className = "goal";
+  q.textContent = question;
+
+  const a = document.createElement("div");
+  a.className = "answer";
+  a.textContent = text;          // textContent (not innerHTML) keeps it safe
+
+  card.append(meta, q, a);
+  results.prepend(card);
+}
+
+async function ask() {
+  const question = goal.value.trim();
+  if (!question) return;
+  send.disabled = true;
+  statusEl.textContent = " Thinking...";
+  const t0 = performance.now();
+  try {
+    const r = await fetch("/api/v1/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ goal: question }),
+    });
+    const d = await r.json();
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    if (!r.ok) throw new Error(d.detail || "HTTP " + r.status);
+    addCard(question, d.routed_to, d.result.output, secs, false);
+    goal.value = "";
+  } catch (e) {
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    addCard(question, "", String(e.message || e), secs, true);
+  } finally {
+    send.disabled = false;
+    statusEl.textContent = "";
+  }
+}
+
+send.addEventListener("click", ask);
+goal.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ask(); });
+</script>
+</body>
+</html>

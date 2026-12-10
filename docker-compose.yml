@@ -21,3 +21,10 @@ services:
     environment:
       LLM_API_KEY: ${LLM_API_KEY}
       LLM_MODEL: ${LLM_MODEL}
+      
+  frontend:
+    build: ./services/frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      - gateway
