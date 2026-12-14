@@ -1,9 +1,11 @@
+from prometheus_fastapi_instrumentator import Instrumentator
 from fastapi import FastAPI
 from pydantic import BaseModel
 
 from llm import chat
 
 app = FastAPI(title="agent-code")
+Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 
 class Question(BaseModel):

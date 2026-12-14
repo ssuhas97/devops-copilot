@@ -1,3 +1,4 @@
+from prometheus_fastapi_instrumentator import Instrumentator
 import os
 
 import httpx
@@ -10,6 +11,7 @@ AGENTS = {
 }
 
 app = FastAPI(title="gateway")
+Instrumentator().instrument(app).expose(app, endpoint="/metrics", include_in_schema=False)
 
 
 class Goal(BaseModel):
