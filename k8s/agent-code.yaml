@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-code
+  namespace: copilot
+  labels:
+    app: agent-code
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-code
+  template:
+    metadata:
+      labels:
+        app: agent-code
+    spec:
+      containers:
+        - name: agent-code
+          image: ghcr.io/ssuhas97/devops-copilot-agent-code:latest
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: llm-credentials
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-code
+  namespace: copilot
+spec:
+  selector:
+    app: agent-code
+  ports:
+    - port: 8000
+      targetPort: 8000
