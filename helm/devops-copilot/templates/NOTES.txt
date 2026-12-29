@@ -1,0 +1,4 @@
+DevOps Copilot is deployed in namespace "{{ .Release.Namespace }}" (release "{{ .Release.Name }}").
+
+Check the pods:   kubectl get pods -n {{ .Release.Namespace }}
+Open the app:     http://localhost:8081

@@ -1,0 +1,46 @@
+# Where the images live and which tag to run.
+imageRegistry: ghcr.io/ssuhas97
+imageTag: latest
+
+# Name of the Kubernetes Secret that holds LLM_API_KEY and LLM_MODEL.
+# It is created with kubectl, never stored in this chart or in Git.
+llmSecretName: llm-credentials
+
+# Used by any service that does not set its own resources.
+defaultResources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# One entry per microservice. The templates loop over this map.
+services:
+  gateway:
+    port: 8000
+    env:
+      AGENT_OPS_URL: http://agent-ops:8000
+      AGENT_CODE_URL: http://agent-code:8000
+  agent-ops:
+    port: 8000
+    useLlmSecret: true
+  agent-code:
+    port: 8000
+    useLlmSecret: true
+  frontend:
+    port: 80
+    probePath: /
+    nginxConfig: true
+    resources:
+      requests:
+        cpu: 20m
+        memory: 16Mi
+      limits:
+        cpu: 200m
+        memory: 64Mi
+
+ingress:
+  enabled: true
+  serviceName: frontend
+  servicePort: 80

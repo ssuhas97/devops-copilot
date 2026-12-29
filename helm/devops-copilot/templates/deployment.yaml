@@ -1,0 +1,63 @@
+{{- range $name, $svc := .Values.services }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    app: {{ $name }}
+spec:
+  replicas: {{ $svc.replicas | default 1 }}
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+    spec:
+      containers:
+        - name: {{ $name }}
+          image: "{{ $.Values.imageRegistry }}/devops-copilot-{{ $name }}:{{ $svc.tag | default $.Values.imageTag }}"
+          ports:
+            - containerPort: {{ $svc.port }}
+          {{- with $svc.env }}
+          env:
+            {{- range $key, $value := . }}
+            - name: {{ $key }}
+              value: {{ $value | quote }}
+            {{- end }}
+          {{- end }}
+          {{- if $svc.useLlmSecret }}
+          envFrom:
+            - secretRef:
+                name: {{ $.Values.llmSecretName }}
+          {{- end }}
+          {{- if $svc.nginxConfig }}
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+          {{- end }}
+          readinessProbe:
+            httpGet:
+              path: {{ $svc.probePath | default "/healthz" }}
+              port: {{ $svc.port }}
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: {{ $svc.probePath | default "/healthz" }}
+              port: {{ $svc.port }}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml ($svc.resources | default $.Values.defaultResources) | nindent 12 }}
+      {{- if $svc.nginxConfig }}
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: frontend-nginx
+      {{- end }}
+{{- end }}

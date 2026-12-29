@@ -1,0 +1,10 @@
+{{- if hasKey .Values.services "frontend" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: frontend-nginx
+  namespace: {{ .Release.Namespace }}
+data:
+  default.conf: |
+{{ .Files.Get "files/default.conf" | indent 4 }}
+{{- end }}
